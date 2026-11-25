@@ -265,7 +265,7 @@ final class GitBrowseClient
             ? http_get_last_response_headers()
             : $http_response_header;
         $first  = is_array($lines) ? ($lines[0] ?? '') : '';
-        $status = is_string($first) && preg_match('#^HTTP/\S+\s+(\d{3})#', $first, $m) === 1 ? (int) $m[1] : 0;
+        $status = preg_match('#^HTTP/\S+\s+(\d{3})#', $first, $m) === 1 ? (int) $m[1] : 0;
         /** @var mixed $data */
         $data = is_string($raw) ? json_decode($raw, true) : null;
         if (!is_array($data)) {
