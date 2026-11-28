@@ -9,7 +9,7 @@ use AstrX\GitBrowse\GitBrowseConfig;
 use AstrX\Http\Request;
 use AstrX\I18n\Translator;
 use AstrX\Kernel\AbstractController;
-use AstrX\News\NewsPermission;
+use AstrX\Page\PagePermission;
 use AstrX\Result\DiagnosticsCollector;
 use AstrX\Result\Result;
 use AstrX\Routing\UrlGenerator;
@@ -30,7 +30,7 @@ use AstrX\Template\TemplateVars;
  *   ?repo=R&view=commit&id=SHA          one commit and its diff
  *
  * The page is seeded with file_name 'git_browse'; its slug is
- * WORDING_GITBROWSE ('gitbrowse'). Public: gated by NEWS_VIEW, like the other
+ * WORDING_GITBROWSE ('gitbrowse'). Public: gated by page.view, like the other
  * public pages. Every value from the server is printed escaped.
  */
 final class GitBrowseController extends AbstractController
@@ -57,9 +57,8 @@ final class GitBrowseController extends AbstractController
     {
         $this->t->load('GitBrowse');
 
-        if ($this->gate->cannot(NewsPermission::VIEW)) {
-            http_response_code(404);
-            exit;
+        if ($this->gate->cannot(PagePermission::VIEW)) {
+            return $this->notFound();
         }
         $this->slug = $this->t->t('WORDING_GITBROWSE');
 

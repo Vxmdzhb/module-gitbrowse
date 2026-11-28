@@ -4,7 +4,8 @@
        rem/em, no border-radius. The accents match the search pages: links and
        names blue, facts green; diffs use green and red for added and removed
        lines. Code is monospace and keeps its whitespace. */
-    #git_browse{--gb-border:currentColor;--gb-accent:#5b9bff;--gb-meta:#54b054;--gb-dir:#c9a227;--gb-add:#54b054;--gb-del:#e0605a;background:transparent;color:inherit;}
+    /* Accent colours mixed with the site's text colour, so they stay readable on light and dark site themes alike. */
+    #git_browse{--gb-border:currentColor;--gb-accent:color-mix(in srgb, #5b9bff 45%, currentColor);--gb-meta:color-mix(in srgb, #54b054 45%, currentColor);--gb-dir:color-mix(in srgb, #c9a227 45%, currentColor);--gb-add:color-mix(in srgb, #54b054 45%, currentColor);--gb-del:color-mix(in srgb, #e0605a 45%, currentColor);background:transparent;color:inherit;}
     #git_browse a{text-decoration:none;color:var(--gb-accent);}
     #git_browse a:hover{text-decoration:underline;}
     .gb-header{border-bottom:1px solid var(--gb-border);margin-bottom:8px;padding-bottom:5px;}
@@ -40,7 +41,7 @@
     .gb-files td{padding:3px 8px;border-bottom:1px dotted var(--gb-border);}
     .gb-files tr.dir td.gb-file a{color:var(--gb-dir);font-weight:bold;}
     .gb-files tr.dir td.gb-file:before{content:"\25B8 ";color:var(--gb-dir);}
-    .gb-files tr.file td.gb-file:before,.gb-files tr.sub td.gb-file:before{content:"\00B7  ";opacity:.6;}
+    .gb-files tr.file td.gb-file:before,.gb-files tr.sub td.gb-file:before{content:"\00B7  ";}
     .gb-files td.gb-size{text-align:right;color:var(--gb-meta);width:7em;}
     .gb-readme{border:1px solid var(--gb-border);margin:10px 0;}
     .gb-readme-name{border-bottom:1px solid var(--gb-border);padding:3px 8px;font-weight:bold;font-family:monospace;}
@@ -48,7 +49,7 @@
     .gb-fileinfo{font-size:12px;color:var(--gb-meta);margin:4px 0;}
     .gb-code{font-family:monospace;font-size:13px;border:1px solid var(--gb-border);padding:4px 0;overflow-x:auto;}
     .gb-code div{display:flex;line-height:1.35;}
-    .gb-code .gb-ln{flex:0 0 3.5em;text-align:right;padding-right:10px;opacity:.5;user-select:none;border-right:1px solid var(--gb-border);}
+    .gb-code .gb-ln{flex:0 0 3.5em;text-align:right;padding-right:10px;user-select:none;border-right:1px solid var(--gb-border);}
     .gb-code .gb-src{flex:1 1 auto;padding-left:10px;white-space:pre-wrap;word-break:break-all;min-width:0;}
     .gb-commits{width:100%;border-collapse:collapse;font-size:13px;}
     .gb-commits td{padding:4px 8px 4px 0;border-bottom:1px dashed var(--gb-border);vertical-align:top;}
@@ -62,13 +63,13 @@
     .gb-commit-body{white-space:pre-wrap;margin:6px 0;}
     .gb-commit-info{border-collapse:collapse;font-size:13px;margin:6px 0;}
     .gb-commit-info{width:auto;}
-    .gb-commit-info th{text-align:left;padding:1px 14px 1px 0;font-weight:normal;opacity:.8;width:7em;}
+    .gb-commit-info th{text-align:left;padding:1px 14px 1px 0;font-weight:normal;font-style:italic;width:7em;}
     .gb-commit-info td{font-family:monospace;color:var(--gb-meta);}
     .gb-signed{border:1px solid var(--gb-add);color:var(--gb-add);padding:0 6px;font-size:11px;margin-left:6px;}
     .gb-diff{font-family:monospace;font-size:12px;border:1px solid var(--gb-border);padding:4px 0;margin:8px 0;}
     .gb-diff div{white-space:pre-wrap;word-break:break-all;padding:0 8px;min-height:1.2em;}
     .gb-diff .d-file{font-weight:bold;border-top:1px solid var(--gb-border);margin-top:4px;padding-top:4px;}
-    .gb-diff .d-meta{opacity:.7;}
+    .gb-diff .d-meta{font-style:italic;}
     .gb-diff .d-hunk{color:var(--gb-accent);}
     .gb-diff .d-add{color:var(--gb-add);}
     .gb-diff .d-del{color:var(--gb-del);}
