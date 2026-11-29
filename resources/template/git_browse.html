@@ -115,12 +115,14 @@
     {{#in_repo}}
     <div class="gb-repo-title"><a href="{{repo_url}}">{{repo_name}}</a></div>
     <p class="gb-desc">{{repo_description}}</p>
+    <p class="gb-stats">{{#is_forge}}{{lbl_owner}} <a href="{{owner_url}}">{{owner_name}}</a>{{#mirror_of}} &middot; {{lbl_mirror_of}} <span class="gb-sha">{{mirror_of}}</span>{{/mirror_of}} &middot; {{/is_forge}}<a href="{{feed_url}}">{{lbl_feed}}</a>{{#settings_url}} &middot; <a href="{{settings_url}}">{{lbl_settings}}</a>{{/settings_url}}</p>
     <p class="gb-stats">{{commit_count}} {{lbl_commits}} &middot; {{branch_count}} {{lbl_branch_count}} &middot; {{tag_count}} {{lbl_tags}}</p>
     {{#has_clone}}<div class="gb-clone">{{clone_cmd}}</div>{{/has_clone}}
     <nav class="gb-tabs">
         <a href="{{code_url}}"{{#tab_code}} class="active"{{/tab_code}}>{{lbl_code}}</a>
         <a href="{{log_url}}"{{#tab_log}} class="active"{{/tab_log}}>{{lbl_log}}</a>
         <a href="{{releases_url}}"{{#tab_releases}} class="active"{{/tab_releases}}>{{lbl_releases}}</a>
+        {{#is_forge}}<a href="{{issues_url}}">{{lbl_issues}} ({{open_issues}})</a>{{/is_forge}}
     </nav>
     <div class="gb-branches">{{lbl_branches}}: {{#branches}}<a href="{{url}}"{{#active}} class="active"{{/active}}>{{name}}</a>{{/branches}}</div>
     {{/in_repo}}

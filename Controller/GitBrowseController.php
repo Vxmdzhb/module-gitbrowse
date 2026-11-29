@@ -3,7 +3,10 @@ declare(strict_types=1);
 
 namespace AstrX\GitBrowse\Controller;
 
+use AstrX\Admin\AdminPermission;
 use AstrX\Auth\Gate;
+use AstrX\GitBrowse\Forge\ForgeRepository;
+use AstrX\GitBrowse\Forge\ForgeService;
 use AstrX\GitBrowse\GitBrowseClient;
 use AstrX\GitBrowse\GitBrowseConfig;
 use AstrX\Http\Request;
@@ -14,11 +17,13 @@ use AstrX\Result\DiagnosticsCollector;
 use AstrX\Result\Result;
 use AstrX\Routing\UrlGenerator;
 use AstrX\Template\TemplateVars;
+use AstrX\User\UserSession;
 
 /**
  * @phpstan-import-type Summary from GitBrowseClient
  * @phpstan-import-type Commit from GitBrowseClient
  * @phpstan-import-type BlameLine from GitBrowseClient
+ * @phpstan-import-type Repo from ForgeRepository
  *
  * The site's git browser: the repositories on the git server the admin
  * connected (Admin → Git server), read through gitweb's JSON API and shown in
@@ -33,6 +38,11 @@ use AstrX\Template\TemplateVars;
  *   ?repo=R&view=log[&ref=][&page=]     the history
  *   ?repo=R&view=releases               the tags, newest first, with their notes
  *   ?repo=R&view=commit&id=SHA          one commit and its diff
+ *   ?repo=R&view=atom                   the latest commits as an Atom feed
+ *
+ * A repository a member owns (the forge) is shown as owner/name, with its
+ * Issues tab and, for its owner, a link to its settings; an unlisted one is
+ * left out of the list but opens for anyone with the link.
  *
  * Raw files and archives are read from the git server and passed on as they
  * arrive, so a visitor never needs to reach gitweb itself (which is usually
@@ -54,6 +64,9 @@ final class GitBrowseController extends AbstractController
 
     private string $slug = '';
 
+    /** owner/name for a forge repository, once its header is drawn. */
+    private string $repoLabel = '';
+
     public function __construct(
         DiagnosticsCollector             $collector,
         private readonly TemplateVars    $ctx,
@@ -63,6 +76,8 @@ final class GitBrowseController extends AbstractController
         private readonly UrlGenerator    $urlGen,
         private readonly GitBrowseClient $client,
         private readonly GitBrowseConfig $config,
+        private readonly ForgeRepository $forgeRepos,
+        private readonly UserSession     $session,
     ) {
         parent::__construct($collector);
     }
@@ -89,6 +104,9 @@ final class GitBrowseController extends AbstractController
 
         if ($repo !== '' && ($view === 'raw' || $view === 'archive')) {
             return $this->download($view, $repo, $ref, $path);
+        }
+        if ($repo !== '' && $view === 'atom') {
+            return $this->atom($repo);
         }
         if ($repo === '') {
             $this->listView(self::queryStr($this->request, 'q'));
@@ -120,10 +138,15 @@ final class GitBrowseController extends AbstractController
             $this->ctx->set('view_unavailable', true);
             return;
         }
+        $forge = self::byDir($this->forgeRepos->allRepos());
         $rows = [];
         foreach (GitBrowseClient::filterRepos($r['repos'], $q) as $repo) {
+            $owned = $forge[$repo['name']] ?? null;
+            if ($owned !== null && $owned['visibility'] === 'unlisted') {
+                continue;
+            }
             $rows[] = [
-                'name'        => self::display($repo['name']),
+                'name'        => $owned !== null ? $owned['owner_name'] . '/' . $owned['name'] : self::display($repo['name']),
                 'url'         => $this->url(['repo' => $repo['name']]),
                 'description' => $repo['description'],
                 'updated'     => self::date($repo['last_commit_ts']),
@@ -348,6 +371,71 @@ final class GitBrowseController extends AbstractController
         exit;
     }
 
+    /**
+     * The latest commits of the default branch as an Atom feed, linking to
+     * this site's commit pages, then end the request.
+     *
+     * @return Result<mixed>
+     */
+    private function atom(string $repo): Result
+    {
+        $summary = $this->client->summary($repo);
+        if (!$summary['ok'] || !$summary['found']) {
+            return $this->notFound();
+        }
+        $log = $this->client->log($repo, '', 1);
+        $owned = $this->forgeRepos->repoByDir($repo);
+        $title = $owned !== null ? $owned['owner_name'] . '/' . $owned['name'] : self::display($repo);
+        $base  = $this->absolute('');
+        $x = static fn (string $v): string => htmlspecialchars($v, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+        $updated = ($log['commits'][0]['ts'] ?? 0) > 0 ? gmdate('Y-m-d\TH:i:s\Z', $log['commits'][0]['ts']) : gmdate('Y-m-d\TH:i:s\Z', 0);
+        $out = '<?xml version="1.0" encoding="utf-8"?>' . "\n"
+            . '<feed xmlns="http://www.w3.org/2005/Atom">' . "\n"
+            . '<title>' . $x($title) . '</title>' . "\n"
+            . '<id>' . $x($base . $this->url(['repo' => $repo])) . '</id>' . "\n"
+            . '<link href="' . $x($base . $this->url(['repo' => $repo])) . '"/>' . "\n"
+            . '<updated>' . $updated . '</updated>' . "\n";
+        foreach (array_slice($log['commits'], 0, 20) as $c) {
+            $link = $base . $this->url(['repo' => $repo, 'view' => 'commit', 'id' => $c['sha']]);
+            $out .= '<entry><title>' . $x($c['subject']) . '</title>'
+                . '<id>' . $x($link) . '</id><link href="' . $x($link) . '"/>'
+                . '<author><name>' . $x($c['author']) . '</name></author>'
+                . '<updated>' . gmdate('Y-m-d\TH:i:s\Z', $c['ts']) . '</updated></entry>' . "\n";
+        }
+        $out .= '</feed>' . "\n";
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+        header('Content-Type: application/atom+xml; charset=utf-8');
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: public, max-age=300');
+        echo $out;
+        exit;
+    }
+
+    /** scheme://host of this request, for absolute links in a feed. */
+    private function absolute(string $path): string
+    {
+        $host = $this->request->headers()->get('Host') ?? $this->request->host();
+        if ($host === '' || preg_match('/^[A-Za-z0-9.\-\[\]:]+$/', $host) !== 1) {
+            return $path;
+        }
+        return $this->request->scheme() . '://' . $host . $path;
+    }
+
+    /**
+     * @param list<Repo> $repos
+     * @return array<string, Repo>
+     */
+    private static function byDir(array $repos): array
+    {
+        $out = [];
+        foreach ($repos as $r) {
+            $out[$r['dir']] = $r;
+        }
+        return $out;
+    }
+
     private function logView(string $repo, string $ref): void
     {
         $summary = $this->client->summary($repo);
@@ -437,8 +525,22 @@ final class GitBrowseController extends AbstractController
             ];
         }
         $public = $this->config->publicUrl();
+        $owned  = $this->forgeRepos->repoByDir($repo);
         $this->ctx->set('in_repo', true);
-        $this->ctx->set('repo_name', self::display($repo));
+        $this->repoLabel = $owned !== null ? $owned['owner_name'] . '/' . $owned['name'] : '';
+        $this->ctx->set('repo_name', $owned !== null ? $this->repoLabel : self::display($repo));
+        $this->ctx->set('is_forge', $owned !== null);
+        $this->ctx->set('tab_issues', false);
+        $this->ctx->set('feed_url', $this->url(['repo' => $repo, 'view' => 'atom']));
+        if ($owned !== null) {
+            $this->ctx->set('issues_url', $this->urlGen->toPage($this->t->t('WORDING_GIT_ISSUES'), ['repo' => $repo]));
+            $this->ctx->set('open_issues', $owned['open_issues']);
+            $this->ctx->set('mirror_of', $owned['mirror_url']);
+            $this->ctx->set('owner_url', $this->urlGen->toPage($this->t->t('WORDING_PROFILE', fallback: 'WORDING_PROFILE'), ['uid' => $owned['owner']]));
+            $this->ctx->set('owner_name', $owned['owner_name']);
+            $manage = ForgeService::canManage($owned, $this->session->userId(), $this->gate->can(AdminPermission::ACCESS));
+            $this->ctx->set('settings_url', $manage ? $this->urlGen->toPage($this->t->t('WORDING_GIT_FORGE'), ['repo' => $owned['id']]) : '');
+        }
         $this->ctx->set('repo_url', $this->url(['repo' => $repo]));
         $this->ctx->set('repo_description', $summary['description']);
         $this->ctx->set('tab_code', $tab === 'code');
@@ -476,7 +578,7 @@ final class GitBrowseController extends AbstractController
     /** @return list<array{name:string, url:string}> */
     private function crumbs(string $repo, string $ref, string $path): array
     {
-        $out = [['name' => self::display($repo), 'url' => $this->url(['repo' => $repo, 'ref' => $ref])]];
+        $out = [['name' => $this->repoLabel !== '' ? $this->repoLabel : self::display($repo), 'url' => $this->url(['repo' => $repo, 'ref' => $ref])]];
         if ($path === '') {
             return $out;
         }
@@ -540,6 +642,7 @@ final class GitBrowseController extends AbstractController
             'lbl_date', 'lbl_parents', 'lbl_browse_tree', 'lbl_signed', 'lbl_tree_truncated',
             'lbl_releases', 'lbl_no_releases', 'lbl_raw', 'lbl_blame', 'lbl_view_file', 'lbl_download',
             'lbl_download_tree', 'lbl_search', 'lbl_search_submit', 'lbl_no_match', 'lbl_commit',
+            'lbl_issues', 'lbl_feed', 'lbl_owner', 'lbl_settings', 'lbl_mirror_of',
         ] as $key) {
             $this->ctx->set($key, $this->t->t('gitbrowse.' . substr($key, 4)));
         }

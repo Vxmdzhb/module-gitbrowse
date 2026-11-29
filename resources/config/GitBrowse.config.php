@@ -17,5 +17,13 @@ return [
         'auth_user'       => '',
         'auth_password'   => '',
         'timeout_seconds' => 3,
+        // The forge: off until an admin sets a secret and turns it on.
+        'forge_enabled'    => false,
+        'forge_secret'     => '',
+        'forge_min_trust'  => 1,
+        'forge_max_repos'  => 10,
+        'forge_mirrors'    => true,
+        'webhooks_enabled' => true,
+        'webhook_proxy'    => '',
     ],
 ];

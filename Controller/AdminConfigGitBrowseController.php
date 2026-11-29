@@ -26,8 +26,10 @@ use AstrX\Template\TemplateVars;
 /**
  * Admin → Git server: which gitweb server the site's git browser reads, how
  * visitors reach it for `git clone`, and the account when gitweb runs with
- * --auth. Saved to GitBrowse.config.php; the page then checks the connection
- * by listing the server's repositories.
+ * --auth; and the forge: whether members own repositories there, the secret
+ * shared with gitweb, who may create them and how many, mirrors, webhooks.
+ * Saved to GitBrowse.config.php; the page then checks the connection by
+ * listing the server's repositories.
  *
  * ADMIN-only (AdminPermission::ACCESS, like the engine status page).
  */
@@ -81,6 +83,15 @@ final class AdminConfigGitBrowseController extends AbstractController
         $this->ctx->set('cfg_auth_user', $this->config->authUser());
         $this->ctx->set('cfg_has_password', $this->config->authPassword() !== '');
         $this->ctx->set('cfg_timeout',  $this->config->timeoutSeconds());
+        $this->ctx->set('cfg_forge_enabled', $this->config->forgeEnabled());
+        $this->ctx->set('cfg_has_secret',    $this->config->forgeSecret() !== '');
+        $this->ctx->set('cfg_min_trust',     $this->config->forgeMinTrust());
+        $this->ctx->set('cfg_max_repos',     $this->config->forgeMaxRepos());
+        $this->ctx->set('cfg_mirrors',       $this->config->forgeMirrors());
+        $this->ctx->set('cfg_webhooks',      $this->config->webhooksEnabled());
+        $this->ctx->set('cfg_webhook_proxy', $this->config->webhookProxy());
+        $this->ctx->set('curl_missing',      !function_exists('curl_init'));
+        $this->ctx->set('forge_args',        $this->t->t('admin.gitbrowse.forge_args'));
         $this->ctx->set('status_ok',    $repos['ok']);
         $this->ctx->set('status_text',  $repos['ok']
             ? $this->t->t('admin.gitbrowse.connected', ['count' => count($repos['repos'])])
@@ -88,6 +99,9 @@ final class AdminConfigGitBrowseController extends AbstractController
         foreach ([
             'heading', 'intro', 'api_url', 'api_url_hint', 'public_url', 'public_url_hint', 'auth',
             'auth_hint', 'auth_user', 'auth_password', 'password_keep', 'timeout', 'save', 'status',
+            'forge', 'forge_intro', 'forge_enabled', 'forge_secret', 'forge_secret_hint', 'forge_secret_keep',
+            'forge_generate', 'forge_min_trust', 'forge_max_repos', 'forge_mirrors', 'webhooks', 'webhook_proxy',
+            'webhook_proxy_hint', 'curl_missing',
         ] as $key) {
             $this->ctx->set('lbl_' . $key, $this->t->t('admin.gitbrowse.' . $key));
         }
@@ -103,6 +117,11 @@ final class AdminConfigGitBrowseController extends AbstractController
             return;
         }
         $api    = GitBrowseConfig::httpUrl(self::mStr($posted, 'api_url'));
+        $proxy  = trim(self::mStr($posted, 'webhook_proxy'));
+        if ($proxy !== '' && GitBrowseConfig::proxyUrl($proxy) === null) {
+            $this->flash->set('error', $this->t->t('admin.gitbrowse.bad_proxy'));
+            return;
+        }
         $public = trim(self::mStr($posted, 'public_url'));
         if ($api === null || ($public !== '' && GitBrowseConfig::httpUrl($public) === null)) {
             $this->flash->set('error', $this->t->t('admin.gitbrowse.bad_url'));
@@ -113,7 +132,29 @@ final class AdminConfigGitBrowseController extends AbstractController
             'public_url'      => $public === '' ? '' : (string) GitBrowseConfig::httpUrl($public),
             'auth_user'       => trim(self::mStr($posted, 'auth_user')),
             'timeout_seconds' => max(1, min(10, self::mInt($posted, 'timeout_seconds', GitBrowseConfig::DEFAULT_TIMEOUT))),
+            'forge_enabled'    => self::mBool($posted, 'forge_enabled'),
+            'forge_min_trust'  => max(0, min(3, self::mInt($posted, 'forge_min_trust', 1))),
+            'forge_max_repos'  => max(0, min(1000, self::mInt($posted, 'forge_max_repos', 10))),
+            'forge_mirrors'    => self::mBool($posted, 'forge_mirrors'),
+            'webhooks_enabled' => self::mBool($posted, 'webhooks_enabled'),
+            'webhook_proxy'    => $proxy === '' ? '' : (string) GitBrowseConfig::proxyUrl($proxy),
         ];
+        // The secret: a new one when asked to generate, the typed one when
+        // given, otherwise the saved one stays.
+        $secret = trim(self::mStr($posted, 'forge_secret'));
+        if (self::mBool($posted, 'forge_generate')) {
+            $values['forge_secret'] = bin2hex(random_bytes(24));
+        } elseif ($secret !== '') {
+            if (strlen($secret) < 16 || preg_match('/^[\x21-\x7e]+$/', $secret) !== 1) {
+                $this->flash->set('error', $this->t->t('admin.gitbrowse.bad_secret'));
+                return;
+            }
+            $values['forge_secret'] = $secret;
+        }
+        if ($values['forge_enabled'] && ($values['forge_secret'] ?? $this->config->forgeSecret()) === '') {
+            $this->flash->set('error', $this->t->t('admin.gitbrowse.need_secret'));
+            return;
+        }
         // An empty password field keeps the saved one; clearing the user clears both.
         $password = self::mStr($posted, 'auth_password');
         if ($values['auth_user'] === '') {

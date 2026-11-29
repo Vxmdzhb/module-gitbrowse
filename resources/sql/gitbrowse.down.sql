@@ -1,8 +1,15 @@
--- Teardown for the Git browser link-through module (tools/module.php purge gitbrowse).
--- The page owns NO database tables and makes NO backend calls (gitweb is a
--- standalone HTML app this page only links to), so this only removes the page
--- and sweeps any now-orphaned navbar rows. Reinstall via the module SQL in the
--- integration README to restore.
+-- Teardown for the Git module (tools/module.php purge gitbrowse): the forge's
+-- tables (repositories the site knows, tokens, issues, webhooks — the
+-- repositories themselves stay on the git server), the pages, and any
+-- now-orphaned navbar rows. `tools/install.php --schema-only` puts it back.
+
+DROP TABLE IF EXISTS `forge_webhook`;
+DROP TABLE IF EXISTS `forge_issue_label`;
+DROP TABLE IF EXISTS `forge_label`;
+DROP TABLE IF EXISTS `forge_issue_comment`;
+DROP TABLE IF EXISTS `forge_issue`;
+DROP TABLE IF EXISTS `forge_token`;
+DROP TABLE IF EXISTS `forge_repo`;
 
 DELETE FROM `page` WHERE `module` = 'gitbrowse';   -- cascades to meta/robots/closure/navbar_internal
 

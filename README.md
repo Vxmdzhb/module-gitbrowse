@@ -5,7 +5,8 @@ Browse git repositories inside the site: files, code, history and commits — th
 ![A repository on the site's Code page](docs/screenshot.png)
 
 - Module key: `gitbrowse` (switch it on in the site's `resources/config/Modules.config.php`)
-- Pages: `git_browse`, `admin_config_gitbrowse`
+- Pages: `git_browse`, `admin_config_gitbrowse`, `git_forge`, `git_issues`, and the
+  endpoints `git-auth` and `git-hook`
 - Requires: `astrx/auth`, `astrx/cms`, `astrx/config`, `astrx/csrf`, `astrx/http`, `astrx/i18n`, `astrx/kernel`, `astrx/module`, `astrx/module-search`, `astrx/result`, `astrx/routing`, `astrx/session`, `astrx/template`
 
 The Code page lists the repositories of a git server and lets visitors walk
@@ -21,7 +22,9 @@ public, and they are sent with a sandboxing Content-Security-Policy and
 
 The repository list has a search box, and the site's Search page gets a
 **Code** tab ([module-search](https://github.com/Vxmdzhb/module-search)) that
-finds repositories by name and description (`!git` jumps to it).
+finds repositories by name and description, and lines of code across them
+(`!git` jumps to it). Every repository has an Atom feed of its latest
+commits.
 
 The server is [gitweb](https://github.com/Vxmdzhb/gitweb), from
 [astrx-suite](https://github.com/Vxmdzhb/astrx-suite): the site reads its JSON
@@ -40,9 +43,38 @@ listing the repositories. Every name, branch and path from the server is
 checked before use, answers are capped in size, and code is shown as text,
 never run or rendered.
 
-This is the start of a self-hosted forge: later versions are meant to grow
-towards what Gitea does (accounts, issues, pull requests), with gitweb as the
-server.
+## The forge
+
+With the forge on, members own repositories on the git server:
+
+- **Repositories** (user menu): create one, or a pull mirror of an http(s)
+  address, public or unlisted (out of the lists and the search, open to
+  anyone with the link: there are no private repositories); describe it,
+  delete it. Its directory on gitweb is `<owner>.<name>`.
+- **Push tokens**: `git push` over HTTP with the username and a token. Only
+  the token's SHA-256 is kept. gitweb asks `/git-auth` before it reads a push;
+  only the owner, not banned, may push, and nobody pushes to a mirror.
+- **Issues**: title, text, labels, assignee, open or closed, comments. Members
+  open and comment (links need the same trust level as comments); the owner
+  and staff label, assign, close and reopen; an author may close their own.
+- **Webhooks**: a signed JSON POST (`X-AstrX-Signature: sha256=…`) on every
+  push (gitweb reports it to `/git-hook`) and issue change. Addresses must be
+  public http(s); through a proxy such as Tor's SOCKS port they may be onion
+  addresses. Needs PHP's curl extension.
+
+Switch it on in **Admin → Git server**: a secret shared with gitweb (16+
+characters, or have the page generate one), the trust level needed to
+create a repository, how many each member may own, mirrors, webhooks and
+their proxy. Start gitweb with the same secret:
+
+    gitweb --root /srv/repos --forge-secret-file /etc/gitweb/forge-secret \
+      --forge-auth-url http://127.0.0.1:8080/git-auth \
+      --forge-hook-url http://127.0.0.1:8080/git-hook \
+      --mirror-proxy socks5h://127.0.0.1:9050
+
+and expose only gitweb's clone and push paths (`/<repo>/info/refs`,
+`/<repo>/git-upload-pack`, `/<repo>/git-receive-pack`) to visitors, under the
+public address.
 
 It ships its own templates, catalogs (en, it), default configuration and SQL in
 `resources/`; the site overrides any of them from its own `resources/`.

@@ -326,6 +326,44 @@ final class GitBrowseClient
     }
 
     /**
+     * The literal $query in the default branch of these repositories (all of
+     * them when the list is empty), through gitweb's /search.json.
+     *
+     * @param list<string> $repos
+     * @return array{ok:bool, results:list<array{repo:string, ref:string, path:string, line:int, text:string}>, truncated:bool}
+     */
+    public function searchCode(string $query, array $repos, int $limit = 100): array
+    {
+        $query = trim($query);
+        if ($query === '' || strlen($query) > 512 || preg_match('/[\x00-\x1f\x7f]/', $query) === 1) {
+            return ['ok' => true, 'results' => [], 'truncated' => false];
+        }
+        $names = array_values(array_filter($repos, self::validRepo(...)));
+        $q = 'q=' . rawurlencode($query) . '&limit=' . max(1, min(500, $limit))
+            . ($names !== [] ? '&repos=' . rawurlencode(implode(',', $names)) : '');
+        ['data' => $d] = $this->get('/search.json?' . $q);
+        if ($d === null) {
+            return ['ok' => false, 'results' => [], 'truncated' => false];
+        }
+        $out = [];
+        foreach (self::list($d['results'] ?? null) as $r) {
+            $repo = self::s($r['repo'] ?? null);
+            $path = self::s($r['path'] ?? null);
+            if (!self::validRepo($repo) || !self::validPath($path) || $path === '') {
+                continue;
+            }
+            $out[] = [
+                'repo' => $repo,
+                'ref'  => self::refOrEmpty($r['ref'] ?? null),
+                'path' => $path,
+                'line' => max(1, self::i($r['line'] ?? null)),
+                'text' => self::codeLine($r['text'] ?? null),
+            ];
+        }
+        return ['ok' => true, 'results' => $out, 'truncated' => (bool) ($d['truncated'] ?? false)];
+    }
+
+    /**
      * The repositories whose name or description holds every word of $query
      * (case-insensitive); all of them for an empty query.
      *

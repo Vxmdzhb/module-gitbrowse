@@ -1,0 +1,191 @@
+<div id="git_forge">
+    <style>
+    /* Self-contained, like the git browser: currentColor borders, accents mixed with the text colour. */
+    #git_forge{--gf-border:currentColor;--gf-accent:color-mix(in srgb, #5b9bff 45%, currentColor);--gf-meta:color-mix(in srgb, #54b054 45%, currentColor);}
+    #git_forge .badge{display:inline-block;border:1px solid var(--gf-border);padding:0 6px;font-size:12px;margin-right:2px;}
+    #git_forge .pre-wrap{white-space:pre-wrap;word-wrap:break-word;}
+    #git_forge .issue-body,#git_forge .issue-comment{border:1px solid var(--gf-border);padding:6px 10px;margin:8px 0;}
+    #git_forge .issue-comment p{margin:0 0 4px;}
+    #git_forge .issue-list{list-style:none;padding:0;}
+    #git_forge .issue-list li{border-bottom:1px dashed var(--gf-border);padding:5px 0;}
+    #git_forge .issue-list small,#git_forge .issue-comment small{color:var(--gf-meta);}
+    #git_forge .code-block{border:1px dashed var(--gf-border);padding:6px 8px;white-space:pre-wrap;word-break:break-all;font-size:12px;}
+    </style>
+<h2>{{lbl_heading}}</h2>
+{{^forge_on}}<p><em>{{lbl_off}}</em></p>{{/forge_on}}
+
+{{#view_home}}
+<p>{{lbl_intro}}</p>
+
+<h3>{{lbl_yours}}</h3>
+{{^has_repos}}<p><em>{{lbl_none}}</em></p>{{/has_repos}}
+{{#has_repos}}
+<table class="table-full">
+  <tr><th class="tl">{{lbl_name}}</th><th class="tl">{{lbl_description}}</th><th class="tl">{{lbl_clone}}</th><th></th></tr>
+  {{#repos}}
+  <tr>
+    <td><a href="{{browse_url}}"><strong>{{full_name}}</strong></a>
+      {{#unlisted}}<small class="badge">{{lbl_unlisted_badge}}</small>{{/unlisted}}
+      {{#mirror}}<small class="badge">{{lbl_mirror_badge}}</small>{{/mirror}}</td>
+    <td>{{description}}</td>
+    <td>{{#clone_url}}<code class="break-all">{{clone_url}}</code>{{/clone_url}}</td>
+    <td><a href="{{issues_url}}">{{lbl_issues}} ({{open_issues}})</a> · <a href="{{settings_url}}">{{lbl_settings}}</a></td>
+  </tr>
+  {{/repos}}
+</table>
+{{/has_repos}}
+
+{{#forge_on}}
+<h3>{{lbl_create}}</h3>
+{{^can_create}}<p><em>{{cannot_create}}</em></p>{{/can_create}}
+{{#can_create}}
+<form method="POST" action="{{form_action}}">
+  <input type="hidden" name="prg_id" value="{{prg_id}}">
+  <input type="hidden" name="_csrf"  value="{{csrf_token}}">
+  {{&sid_input}}
+  <input type="hidden" name="action" value="create">
+  <p><label>{{lbl_name}} <input type="text" name="name" maxlength="40" required pattern="[a-z0-9][a-z0-9_-]*" class="input"></label>
+     <small>{{lbl_name_hint}}</small></p>
+  <p><label>{{lbl_description}} <input type="text" name="description" maxlength="500" size="50" class="input"></label></p>
+  <p>{{lbl_visibility}}
+     <label><input type="radio" name="visibility" value="public" checked> {{lbl_public}}</label>
+     <label><input type="radio" name="visibility" value="unlisted"> {{lbl_unlisted}}</label><br>
+     <small>{{lbl_unlisted_hint}}</small></p>
+  {{#mirrors_on}}
+  <p><label>{{lbl_mirror_url}} <input type="url" name="mirror_url" maxlength="512" size="50" class="input"></label><br>
+     <small>{{lbl_mirror_hint}}</small></p>
+  {{/mirrors_on}}
+  <p><button type="submit" class="input">{{lbl_create_go}}</button></p>
+</form>
+{{/can_create}}
+
+<h3>{{lbl_tokens}}</h3>
+<p>{{lbl_tokens_intro}}</p>
+<pre class="code-block">{{push_help}}</pre>
+{{^has_tokens}}<p><em>{{lbl_no_tokens}}</em></p>{{/has_tokens}}
+{{#has_tokens}}
+<table class="table-full">
+  <tr><th class="tl">{{lbl_token_name}}</th><th class="tl">{{lbl_token_created_at}}</th><th class="tl">{{lbl_token_used}}</th><th></th></tr>
+  {{#tokens}}
+  <tr>
+    <td>{{name}}</td><td>{{created_at}}</td><td>{{#never}}{{lbl_token_never}}{{/never}}{{^never}}{{last_used_at}}{{/never}}</td>
+    <td><form method="POST" action="{{form_action}}" class="inline">
+      <input type="hidden" name="prg_id" value="{{prg_id}}">
+      <input type="hidden" name="_csrf"  value="{{csrf_token}}">
+      {{&sid_input}}
+      <input type="hidden" name="action" value="token_delete">
+      <input type="hidden" name="token_id" value="{{id}}">
+      <button type="submit" class="input">{{lbl_token_delete}}</button></form></td>
+  </tr>
+  {{/tokens}}
+</table>
+{{/has_tokens}}
+<form method="POST" action="{{form_action}}">
+  <input type="hidden" name="prg_id" value="{{prg_id}}">
+  <input type="hidden" name="_csrf"  value="{{csrf_token}}">
+  {{&sid_input}}
+  <input type="hidden" name="action" value="token_new">
+  <p><label>{{lbl_token_name}} <input type="text" name="token_name" maxlength="64" required class="input"></label>
+     <button type="submit" class="input">{{lbl_token_new}}</button></p>
+</form>
+{{/forge_on}}
+{{/view_home}}
+
+{{#view_settings}}
+<p><a href="{{home_url}}">{{lbl_back}}</a></p>
+{{#repo}}
+<h3><a href="{{browse_url}}">{{full_name}}</a></h3>
+{{#clone_url}}<p>{{lbl_clone}} <code class="break-all">{{clone_url}}</code></p>{{/clone_url}}
+{{/repo}}
+
+<form method="POST" action="{{form_action}}">
+  <input type="hidden" name="prg_id" value="{{prg_id}}">
+  <input type="hidden" name="_csrf"  value="{{csrf_token}}">
+  {{&sid_input}}
+  <input type="hidden" name="action" value="update">
+  <input type="hidden" name="repo_id" value="{{repo_id}}">
+  <p><label>{{lbl_description}} <input type="text" name="description" value="{{repo_description}}" maxlength="500" size="50" class="input"></label></p>
+  <p>{{lbl_visibility}}
+     <label><input type="radio" name="visibility" value="public"{{#is_public}} checked{{/is_public}}> {{lbl_public}}</label>
+     <label><input type="radio" name="visibility" value="unlisted"{{^is_public}} checked{{/is_public}}> {{lbl_unlisted}}</label><br>
+     <small>{{lbl_unlisted_hint}}</small></p>
+  <p><button type="submit" class="input">{{lbl_save}}</button></p>
+</form>
+
+{{#is_mirror}}
+<p>{{lbl_mirror_status}} {{mirror_status}}</p>
+<form method="POST" action="{{form_action}}">
+  <input type="hidden" name="prg_id" value="{{prg_id}}">
+  <input type="hidden" name="_csrf"  value="{{csrf_token}}">
+  {{&sid_input}}
+  <input type="hidden" name="action" value="fetch">
+  <input type="hidden" name="repo_id" value="{{repo_id}}">
+  <p><button type="submit" class="input">{{lbl_fetch_now}}</button></p>
+</form>
+{{/is_mirror}}
+
+<h3>{{lbl_labels_heading}}</h3>
+<p>{{#labels}}<form method="POST" action="{{form_action}}" class="inline">
+  <input type="hidden" name="prg_id" value="{{prg_id}}">
+  <input type="hidden" name="_csrf"  value="{{csrf_token}}">
+  {{&sid_input}}
+  <input type="hidden" name="action" value="label_delete">
+  <input type="hidden" name="repo_id" value="{{repo_id}}">
+  <input type="hidden" name="label_id" value="{{id}}">
+  <span class="badge">{{name}}</span> <button type="submit" class="input" title="{{lbl_label_delete}}" aria-label="{{lbl_label_delete}} {{name}}">×</button></form> {{/labels}}</p>
+<form method="POST" action="{{form_action}}">
+  <input type="hidden" name="prg_id" value="{{prg_id}}">
+  <input type="hidden" name="_csrf"  value="{{csrf_token}}">
+  {{&sid_input}}
+  <input type="hidden" name="action" value="label_add">
+  <input type="hidden" name="repo_id" value="{{repo_id}}">
+  <p><input type="text" name="label" maxlength="40" class="input" aria-label="{{lbl_label_add}}">
+     <button type="submit" class="input">{{lbl_label_add}}</button></p>
+</form>
+
+<h3>{{lbl_hooks_heading}}</h3>
+{{^hooks_on}}<p><em>{{lbl_hooks_off}}</em></p>{{/hooks_on}}
+{{#hooks_on}}
+<p>{{lbl_hooks_intro}}</p>
+{{#has_hooks}}
+<table class="table-full">
+  <tr><th class="tl">{{lbl_hook_url}}</th><th class="tl">{{lbl_hook_events}}</th><th class="tl">{{lbl_hook_secret}}</th><th class="tl">{{lbl_hook_last}}</th><th></th></tr>
+  {{#hooks}}
+  <tr><td class="break-all">{{url}}</td><td>{{events}}</td><td><code class="break-all">{{secret}}</code></td><td>{{last}}</td>
+    <td><form method="POST" action="{{form_action}}" class="inline">
+      <input type="hidden" name="prg_id" value="{{prg_id}}">
+      <input type="hidden" name="_csrf"  value="{{csrf_token}}">
+      {{&sid_input}}
+      <input type="hidden" name="action" value="hook_delete">
+      <input type="hidden" name="repo_id" value="{{repo_id}}">
+      <input type="hidden" name="hook_id" value="{{id}}">
+      <button type="submit" class="input">{{lbl_hook_delete}}</button></form></td></tr>
+  {{/hooks}}
+</table>
+{{/has_hooks}}
+<form method="POST" action="{{form_action}}">
+  <input type="hidden" name="prg_id" value="{{prg_id}}">
+  <input type="hidden" name="_csrf"  value="{{csrf_token}}">
+  {{&sid_input}}
+  <input type="hidden" name="action" value="hook_add">
+  <input type="hidden" name="repo_id" value="{{repo_id}}">
+  <p><label>{{lbl_hook_url}} <input type="url" name="hook_url" maxlength="512" size="50" required class="input"></label></p>
+  <p>{{lbl_hook_events}}
+     <label><input type="checkbox" name="event_push" value="1" checked> push</label>
+     <label><input type="checkbox" name="event_issues" value="1" checked> issues</label></p>
+  <p><button type="submit" class="input">{{lbl_hook_add}}</button></p>
+</form>
+{{/hooks_on}}
+
+<h3>{{lbl_delete_heading}}</h3>
+<form method="POST" action="{{form_action}}">
+  <input type="hidden" name="prg_id" value="{{prg_id}}">
+  <input type="hidden" name="_csrf"  value="{{csrf_token}}">
+  {{&sid_input}}
+  <input type="hidden" name="action" value="delete">
+  <input type="hidden" name="repo_id" value="{{repo_id}}">
+  <p><label>{{delete_hint}} <input type="text" name="confirm_name" maxlength="40" class="input" autocomplete="off"></label>
+     <button type="submit" class="input">{{lbl_delete_go}}</button></p>
+</form>
+{{/view_settings}}
+</div>

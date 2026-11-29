@@ -20,6 +20,25 @@
             <td><input type="password" name="auth_password" value="" autocomplete="new-password" class="input" aria-label="{{lbl_auth_password}}">{{#cfg_has_password}}<br><small>{{lbl_password_keep}}</small>{{/cfg_has_password}}</td></tr>
         <tr><th>{{lbl_timeout}}</th>
             <td><input type="number" name="timeout_seconds" value="{{cfg_timeout}}" min="1" max="10" class="input" aria-label="{{lbl_timeout}}"> s</td></tr>
+        <tr><th colspan="2"><h3>{{lbl_forge}}</h3><small>{{lbl_forge_intro}}</small></th></tr>
+        <tr><th>{{lbl_forge_enabled}}</th>
+            <td><input type="checkbox" name="forge_enabled" value="1"{{#cfg_forge_enabled}} checked{{/cfg_forge_enabled}} aria-label="{{lbl_forge_enabled}}"></td></tr>
+        <tr><th>{{lbl_forge_secret}}</th>
+            <td><input type="password" name="forge_secret" value="" autocomplete="new-password" class="input" aria-label="{{lbl_forge_secret}}">
+                <label><input type="checkbox" name="forge_generate" value="1"> {{lbl_forge_generate}}</label><br>
+                <small>{{lbl_forge_secret_hint}}</small>{{#cfg_has_secret}}<br><small>{{lbl_forge_secret_keep}}</small>{{/cfg_has_secret}}
+                <pre class="wrap">{{forge_args}}</pre></td></tr>
+        <tr><th>{{lbl_forge_min_trust}}</th>
+            <td><input type="number" name="forge_min_trust" value="{{cfg_min_trust}}" min="0" max="3" class="input" aria-label="{{lbl_forge_min_trust}}"></td></tr>
+        <tr><th>{{lbl_forge_max_repos}}</th>
+            <td><input type="number" name="forge_max_repos" value="{{cfg_max_repos}}" min="0" max="1000" class="input" aria-label="{{lbl_forge_max_repos}}"></td></tr>
+        <tr><th>{{lbl_forge_mirrors}}</th>
+            <td><input type="checkbox" name="forge_mirrors" value="1"{{#cfg_mirrors}} checked{{/cfg_mirrors}} aria-label="{{lbl_forge_mirrors}}"></td></tr>
+        <tr><th>{{lbl_webhooks}}</th>
+            <td><input type="checkbox" name="webhooks_enabled" value="1"{{#cfg_webhooks}} checked{{/cfg_webhooks}} aria-label="{{lbl_webhooks}}">
+                {{#curl_missing}}<br><small class="diag-error">{{lbl_curl_missing}}</small>{{/curl_missing}}</td></tr>
+        <tr><th>{{lbl_webhook_proxy}}</th>
+            <td><input type="text" name="webhook_proxy" value="{{cfg_webhook_proxy}}" size="40" class="input" aria-label="{{lbl_webhook_proxy}}"><br><small>{{lbl_webhook_proxy_hint}}</small></td></tr>
         <tr><td colspan="2"><input type="submit" value="{{lbl_save}}" class="input"></td></tr>
     </table>
 </form>

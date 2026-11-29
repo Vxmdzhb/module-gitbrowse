@@ -1,0 +1,108 @@
+<div id="git_issues">
+    <style>
+    /* Self-contained, like the git browser: currentColor borders, accents mixed with the text colour. */
+    #git_issues{--gf-border:currentColor;--gf-accent:color-mix(in srgb, #5b9bff 45%, currentColor);--gf-meta:color-mix(in srgb, #54b054 45%, currentColor);}
+    #git_issues .badge{display:inline-block;border:1px solid var(--gf-border);padding:0 6px;font-size:12px;margin-right:2px;}
+    #git_issues .pre-wrap{white-space:pre-wrap;word-wrap:break-word;}
+    #git_issues .issue-body,#git_issues .issue-comment{border:1px solid var(--gf-border);padding:6px 10px;margin:8px 0;}
+    #git_issues .issue-comment p{margin:0 0 4px;}
+    #git_issues .issue-list{list-style:none;padding:0;}
+    #git_issues .issue-list li{border-bottom:1px dashed var(--gf-border);padding:5px 0;}
+    #git_issues .issue-list small,#git_issues .issue-comment small{color:var(--gf-meta);}
+    #git_issues .code-block{border:1px dashed var(--gf-border);padding:6px 8px;white-space:pre-wrap;word-break:break-all;font-size:12px;}
+    </style>
+<h2>{{lbl_heading}}: <a href="{{repo_url}}">{{repo_name}}</a></h2>
+
+{{#view_list}}
+<p>{{#state_open}}<strong>{{lbl_open}} ({{open_count}})</strong> · <a href="{{closed_url}}">{{lbl_closed}} ({{closed_count}})</a>{{/state_open}}
+   {{^state_open}}<a href="{{open_url}}">{{lbl_open}} ({{open_count}})</a> · <strong>{{lbl_closed}} ({{closed_count}})</strong>{{/state_open}}
+   {{#member}} · <a href="{{new_url}}">{{lbl_new}}</a>{{/member}}
+   {{^member}} · <a href="{{login_url}}">{{lbl_login_to}}</a>{{/member}}</p>
+{{#has_label_filters}}<p>{{lbl_labels}}: {{#has_filter}}<a href="{{open_url}}">{{lbl_all_labels}}</a>{{/has_filter}}
+   {{#label_filters}}{{#current}}<strong class="badge">{{name}}</strong>{{/current}}{{^current}}<a class="badge" href="{{url}}">{{name}}</a>{{/current}} {{/label_filters}}</p>{{/has_label_filters}}
+{{^has_issues}}<p><em>{{lbl_none}}</em></p>{{/has_issues}}
+{{#has_issues}}
+<ul class="issue-list">
+  {{#issues}}
+  <li><a href="{{url}}"><strong>#{{number}} {{title}}</strong></a>
+      {{#labels}}<span class="badge">{{name}}</span> {{/labels}}<br>
+      <small>{{lbl_by}} {{author}} · {{lbl_updated}} {{updated}} · {{lbl_comments}} {{comments}}{{#assignee}} · {{lbl_assignee}} {{assignee}}{{/assignee}}</small></li>
+  {{/issues}}
+</ul>
+<p>{{#prev_url}}<a href="{{prev_url}}">{{lbl_prev}}</a> {{/prev_url}}<small>{{page_text}}</small>{{#next_url}} <a href="{{next_url}}">{{lbl_next}}</a>{{/next_url}}</p>
+{{/has_issues}}
+{{/view_list}}
+
+{{#view_new}}
+<p><a href="{{list_url}}">{{lbl_back_list}}</a></p>
+<form method="POST" action="{{form_action}}">
+  <input type="hidden" name="prg_id" value="{{prg_id}}">
+  <input type="hidden" name="_csrf"  value="{{csrf_token}}">
+  {{&sid_input}}
+  <input type="hidden" name="action" value="open">
+  <p><label for="issue_title">{{lbl_title}}</label><br>
+     <input type="text" name="title" id="issue_title" maxlength="200" size="60" required class="input"></p>
+  <p><label for="issue_body">{{lbl_body}}</label><br>
+     <textarea name="body" id="issue_body" rows="10" cols="70" maxlength="20000" class="input" aria-describedby="issue_body_hint"></textarea><br>
+     <small id="issue_body_hint">{{lbl_body_hint}}</small></p>
+  <p><button type="submit" class="input">{{lbl_submit}}</button></p>
+</form>
+{{/view_new}}
+
+{{#view_issue}}
+<p><a href="{{list_url}}">{{lbl_back_list}}</a></p>
+{{#issue}}
+<h3>#{{number}} {{title}} <small class="badge">{{#open}}{{lbl_open}}{{/open}}{{^open}}{{lbl_closed}}{{/open}}</small></h3>
+<p><small>{{lbl_opened_by}} {{author}} · {{created}}{{^open}} · {{lbl_closed_on}} {{closed}}{{/open}}
+   · {{lbl_assignee}} {{#assignee}}{{assignee}}{{/assignee}}{{^assignee}}{{lbl_nobody}}{{/assignee}}
+   {{#has_labels}} · {{lbl_labels}}: {{/has_labels}}{{#labels}}<span class="badge">{{name}}</span> {{/labels}}</small></p>
+<div class="issue-body pre-wrap">{{body}}</div>
+{{/issue}}
+
+{{#comments}}
+<div class="issue-comment">
+  <p><small><strong>{{author}}</strong> · {{created}}</small></p>
+  <div class="pre-wrap">{{body}}</div>
+</div>
+{{/comments}}
+
+{{#member}}
+<h4>{{lbl_comment}}</h4>
+<form method="POST" action="{{form_action}}">
+  <input type="hidden" name="prg_id" value="{{prg_id}}">
+  <input type="hidden" name="_csrf"  value="{{csrf_token}}">
+  {{&sid_input}}
+  <input type="hidden" name="action" value="comment">
+  {{#issue}}<input type="hidden" name="number" value="{{number}}">{{/issue}}
+  <p><textarea name="body" rows="5" cols="70" maxlength="20000" required class="input" aria-label="{{lbl_comment}}"></textarea></p>
+  <p><button type="submit" class="input">{{lbl_comment_go}}</button></p>
+</form>
+{{/member}}
+{{^member}}<p><a href="{{login_url}}">{{lbl_login_to}}</a></p>{{/member}}
+
+{{#can_toggle}}
+<form method="POST" action="{{form_action}}" class="inline">
+  <input type="hidden" name="prg_id" value="{{prg_id}}">
+  <input type="hidden" name="_csrf"  value="{{csrf_token}}">
+  {{&sid_input}}
+  {{#issue}}<input type="hidden" name="number" value="{{number}}">
+  {{#open}}<input type="hidden" name="action" value="close"><button type="submit" class="input">{{lbl_close}}</button>{{/open}}
+  {{^open}}<input type="hidden" name="action" value="reopen"><button type="submit" class="input">{{lbl_reopen}}</button>{{/open}}{{/issue}}
+</form>
+{{/can_toggle}}
+
+{{#can_manage}}
+<h4>{{lbl_triage}}</h4>
+<form method="POST" action="{{form_action}}">
+  <input type="hidden" name="prg_id" value="{{prg_id}}">
+  <input type="hidden" name="_csrf"  value="{{csrf_token}}">
+  {{&sid_input}}
+  <input type="hidden" name="action" value="triage">
+  {{#issue}}<input type="hidden" name="number" value="{{number}}">{{/issue}}
+  <p>{{lbl_labels}}: {{#label_choices}}<label><input type="checkbox" name="label_{{id}}" value="1"{{#checked}} checked{{/checked}}> {{name}}</label> {{/label_choices}}</p>
+  <p><label>{{lbl_assignee}} <input type="text" name="assignee" value="{{assignee_value}}" maxlength="64" class="input"></label></p>
+  <p><button type="submit" class="input">{{lbl_triage_go}}</button></p>
+</form>
+{{/can_manage}}
+{{/view_issue}}
+</div>

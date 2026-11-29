@@ -10,7 +10,12 @@ use AstrX\Module\Module;
  * read through gitweb's JSON API and shown in the site's layout — the
  * repository list, files and READMEs, code with line numbers, the history and
  * each commit's diff. Admin → Git server says which server and how visitors
- * clone from it. It owns no database tables.
+ * clone from it.
+ *
+ * With the forge on (Admin → Git server, and gitweb started with the same
+ * secret), members own repositories there too: they create them or pull
+ * mirrors, push with tokens, and keep issues and webhooks beside them. Those
+ * live in the forge_* tables.
  *
  * No nav contributor or guard needed: its navbar entries are DB rows that
  * NavbarHandler drops when the module is off (via page.module), and the core
@@ -32,6 +37,10 @@ final class GitBrowseModule implements Module
             'controllers'  => [
                 'git_browse' => \AstrX\GitBrowse\Controller\GitBrowseController::class,
                 'admin_config_gitbrowse' => \AstrX\GitBrowse\Controller\AdminConfigGitBrowseController::class,
+                'git_forge'  => \AstrX\GitBrowse\Controller\GitForgeController::class,
+                'git_issues' => \AstrX\GitBrowse\Controller\GitIssuesController::class,
+                'git_auth'   => \AstrX\GitBrowse\Controller\GitAuthController::class,
+                'git_hook'   => \AstrX\GitBrowse\Controller\GitHookController::class,
             ],
             // A tab on the site's Search page.
             'extensions'   => [
