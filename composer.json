@@ -20,6 +20,7 @@
         "astrx/i18n": "self.version",
         "astrx/kernel": "self.version",
         "astrx/module": "self.version",
+        "astrx/module-search": "self.version",
         "astrx/result": "self.version",
         "astrx/routing": "self.version",
         "astrx/session": "self.version",
@@ -116,6 +117,10 @@
         {
             "type": "vcs",
             "url": "https://github.com/Vxmdzhb/cms"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/Vxmdzhb/module-search"
         }
     ]
 }

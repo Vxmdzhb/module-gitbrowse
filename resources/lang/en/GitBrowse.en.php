@@ -34,6 +34,18 @@ return [
     'gitbrowse.browse_tree' => 'Browse the files at this commit',
     'gitbrowse.signed' => 'Signed',
     'gitbrowse.tree_truncated' => 'This directory has more entries than are shown here.',
+    'gitbrowse.releases' => 'Releases',
+    'gitbrowse.no_releases' => 'No releases yet: the repository has no tags.',
+    'gitbrowse.raw' => 'Raw',
+    'gitbrowse.blame' => 'Blame',
+    'gitbrowse.view_file' => 'View the file',
+    'gitbrowse.download' => 'Download .tar.gz',
+    'gitbrowse.download_tree' => 'Download these files (.tar.gz)',
+    'gitbrowse.search' => 'Find a repository',
+    'gitbrowse.search_submit' => 'Find',
+    'gitbrowse.no_match' => 'No repository matches.',
+    'gitbrowse.commit' => 'Commit',
+    'gitbrowse.tab' => 'Code',
 
     // Admin → Git server.
     'admin.gitbrowse.heading' => 'Git server',

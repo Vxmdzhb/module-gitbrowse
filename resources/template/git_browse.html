@@ -73,6 +73,20 @@
     .gb-diff .d-hunk{color:var(--gb-accent);}
     .gb-diff .d-add{color:var(--gb-add);}
     .gb-diff .d-del{color:var(--gb-del);}
+    .gb-search{margin:6px 0 10px;display:flex;gap:6px;flex-wrap:wrap;}
+    .gb-search input[type=search]{flex:1 1 16em;max-width:30em;}
+    .gb-actions{font-size:12px;margin:4px 0;}
+    .gb-actions a{border:1px solid var(--gb-border);padding:0 6px;margin-right:4px;}
+    .gb-blame{font-family:monospace;font-size:13px;border:1px solid var(--gb-border);padding:4px 0;overflow-x:auto;}
+    .gb-blame div{display:flex;line-height:1.35;}
+    .gb-blame div.gb-run{border-top:1px dotted var(--gb-border);}
+    .gb-blame .gb-who{flex:0 0 19em;padding:0 8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--gb-meta);font-size:12px;}
+    .gb-blame .gb-ln{flex:0 0 3.5em;text-align:right;padding-right:10px;user-select:none;border-right:1px solid var(--gb-border);}
+    .gb-blame .gb-src{flex:1 1 auto;padding-left:10px;white-space:pre-wrap;word-break:break-all;min-width:0;}
+    .gb-release{border:1px solid var(--gb-border);padding:6px 10px;margin:8px 0;}
+    .gb-release h2{margin:2px 0;font-size:1.15em;font-family:monospace;}
+    .gb-release .gb-when{color:var(--gb-meta);font-size:12px;}
+    .gb-release pre{white-space:pre-wrap;word-wrap:break-word;margin:6px 0;font-family:inherit;}
     </style>
 
     <div class="gb-header"><h1><a href="{{home_url}}">{{lbl_heading}}</a></h1></div>
@@ -83,7 +97,12 @@
     {{! ── the repositories ── }}
     {{#view_list}}
     <p class="gb-intro">{{lbl_intro}}</p>
-    {{^has_repos}}<p class="gb-empty">{{lbl_no_repos}}</p>{{/has_repos}}
+    <form class="gb-search" method="GET" action="{{list_action}}" role="search">
+        <input type="search" name="q" value="{{list_query}}" aria-label="{{lbl_search}}" placeholder="{{lbl_search}}">
+        <button type="submit">{{lbl_search_submit}}</button>
+    </form>
+    {{#no_match}}<p class="gb-empty">{{lbl_no_match}}</p>{{/no_match}}
+    {{^has_repos}}{{^no_match}}<p class="gb-empty">{{lbl_no_repos}}</p>{{/no_match}}{{/has_repos}}
     {{#has_repos}}
     <table class="gb-repos">
         <tr><th class="gb-name">{{lbl_repository}}</th><th>{{lbl_description}}</th><th class="gb-when">{{lbl_updated}}</th></tr>
@@ -101,6 +120,7 @@
     <nav class="gb-tabs">
         <a href="{{code_url}}"{{#tab_code}} class="active"{{/tab_code}}>{{lbl_code}}</a>
         <a href="{{log_url}}"{{#tab_log}} class="active"{{/tab_log}}>{{lbl_log}}</a>
+        <a href="{{releases_url}}"{{#tab_releases}} class="active"{{/tab_releases}}>{{lbl_releases}}</a>
     </nav>
     <div class="gb-branches">{{lbl_branches}}: {{#branches}}<a href="{{url}}"{{#active}} class="active"{{/active}}>{{name}}</a>{{/branches}}</div>
     {{/in_repo}}
@@ -109,6 +129,7 @@
     {{#view_tree}}
     {{#latest}}<div class="gb-latest">{{lbl_latest}}: <a class="gb-sha" href="{{url}}">{{short}}</a> {{subject}} <span class="gb-when">&middot; {{author}} &middot; {{date}}</span></div>{{/latest}}
     <div class="gb-crumbs">{{#crumbs}}<a href="{{url}}">{{name}}</a> / {{/crumbs}}</div>
+    <p class="gb-actions"><a href="{{archive_url}}">{{lbl_download_tree}}</a></p>
     <table class="gb-files">
         {{#entries}}<tr class="{{cls}}"><td class="gb-file"><a href="{{url}}">{{name}}</a></td><td class="gb-size">{{size}}</td></tr>{{/entries}}
     </table>
@@ -125,12 +146,34 @@
     {{#view_blob}}
     <div class="gb-crumbs">{{#crumbs}}<a href="{{url}}">{{name}}</a> / {{/crumbs}}</div>
     <p class="gb-fileinfo">{{file_size}} &middot; {{file_lines}} {{lbl_lines}}</p>
+    <p class="gb-actions"><a href="{{raw_url}}">{{lbl_raw}}</a>{{^is_binary}}<a href="{{blame_url}}">{{lbl_blame}}</a>{{/is_binary}}</p>
     {{#is_binary}}<p class="gb-empty">{{lbl_binary}}</p>{{/is_binary}}
     {{^is_binary}}
     <div class="gb-code">{{#lines}}<div><span class="gb-ln">{{n}}</span><span class="gb-src">{{text}}</span></div>{{/lines}}</div>
     {{#file_truncated}}<p class="gb-empty">{{lbl_truncated}}</p>{{/file_truncated}}
     {{/is_binary}}
     {{/view_blob}}
+
+    {{! ── who changed each line ── }}
+    {{#view_blame}}
+    <div class="gb-crumbs">{{#crumbs}}<a href="{{url}}">{{name}}</a> / {{/crumbs}}</div>
+    <p class="gb-actions"><a href="{{blob_url}}">{{lbl_view_file}}</a><a href="{{raw_url}}">{{lbl_raw}}</a></p>
+    <div class="gb-blame">{{#blame_rows}}<div class="{{cls}}"><span class="gb-who">{{#first}}<a href="{{url}}">{{short}}</a> {{date}} {{author}}{{/first}}</span><span class="gb-ln">{{n}}</span><span class="gb-src">{{text}}</span></div>{{/blame_rows}}</div>
+    {{#blame_truncated}}<p class="gb-empty">{{lbl_truncated}}</p>{{/blame_truncated}}
+    {{/view_blame}}
+
+    {{! ── the releases ── }}
+    {{#view_releases}}
+    {{^has_releases}}<p class="gb-empty">{{lbl_no_releases}}</p>{{/has_releases}}
+    {{#releases}}
+    <section class="gb-release">
+        <h2>{{name}}</h2>
+        <p class="gb-when">{{subject}} &middot; {{author}} &middot; {{date}}</p>
+        {{#notes}}<pre>{{text}}</pre>{{/notes}}
+        <p class="gb-actions"><a href="{{tree_url}}">{{lbl_browse_tree}}</a><a href="{{archive_url}}">{{lbl_download}}</a>{{#commit}}<a href="{{url}}">{{short}}</a>{{/commit}}</p>
+    </section>
+    {{/releases}}
+    {{/view_releases}}
 
     {{! ── the history ── }}
     {{#view_log}}

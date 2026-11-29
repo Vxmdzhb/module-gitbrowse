@@ -6,13 +6,22 @@ Browse git repositories inside the site: files, code, history and commits — th
 
 - Module key: `gitbrowse` (switch it on in the site's `resources/config/Modules.config.php`)
 - Pages: `git_browse`, `admin_config_gitbrowse`
-- Requires: `astrx/auth`, `astrx/cms`, `astrx/config`, `astrx/csrf`, `astrx/http`, `astrx/i18n`, `astrx/kernel`, `astrx/module`, `astrx/result`, `astrx/routing`, `astrx/session`, `astrx/template`
+- Requires: `astrx/auth`, `astrx/cms`, `astrx/config`, `astrx/csrf`, `astrx/http`, `astrx/i18n`, `astrx/kernel`, `astrx/module`, `astrx/module-search`, `astrx/result`, `astrx/routing`, `astrx/session`, `astrx/template`
 
 The Code page lists the repositories of a git server and lets visitors walk
 through them without leaving the site, in the site's theme and without
 JavaScript: a repository's files and README, a file's code with line numbers,
 the history page by page, and each commit with its colour-coded diff, plus
-branches and a `git clone` line.
+branches and a `git clone` line. Each file has a **blame** view (who last
+changed each line, and when) and a **raw** download; every directory and tag
+downloads as a `.tar.gz`; the **Releases** tab lists the tags, newest first,
+with their notes. Downloads pass through the site, so gitweb never needs to be
+public, and they are sent with a sandboxing Content-Security-Policy and
+`nosniff`, so a file in a repository can never run as part of the site.
+
+The repository list has a search box, and the site's Search page gets a
+**Code** tab ([module-search](https://github.com/Vxmdzhb/module-search)) that
+finds repositories by name and description (`!git` jumps to it).
 
 The server is [gitweb](https://github.com/Vxmdzhb/gitweb), from
 [astrx-suite](https://github.com/Vxmdzhb/astrx-suite): the site reads its JSON
@@ -68,7 +77,8 @@ Composer where to find the package and the AstrX packages it depends on:
         { "type": "vcs", "url": "https://github.com/Vxmdzhb/injector" },
         { "type": "vcs", "url": "https://github.com/Vxmdzhb/module" },
         { "type": "vcs", "url": "https://github.com/Vxmdzhb/pagination" },
-        { "type": "vcs", "url": "https://github.com/Vxmdzhb/cms" }
+        { "type": "vcs", "url": "https://github.com/Vxmdzhb/cms" },
+        { "type": "vcs", "url": "https://github.com/Vxmdzhb/module-search" }
     ]
 }
 ```

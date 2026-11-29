@@ -34,6 +34,18 @@ return [
     'gitbrowse.browse_tree' => 'Sfoglia i file a questo commit',
     'gitbrowse.signed' => 'Firmato',
     'gitbrowse.tree_truncated' => 'Questa cartella ha più voci di quelle mostrate qui.',
+    'gitbrowse.releases' => 'Rilasci',
+    'gitbrowse.no_releases' => 'Ancora nessun rilascio: il repository non ha tag.',
+    'gitbrowse.raw' => 'Grezzo',
+    'gitbrowse.blame' => 'Blame',
+    'gitbrowse.view_file' => 'Vedi il file',
+    'gitbrowse.download' => 'Scarica .tar.gz',
+    'gitbrowse.download_tree' => 'Scarica questi file (.tar.gz)',
+    'gitbrowse.search' => 'Cerca un repository',
+    'gitbrowse.search_submit' => 'Cerca',
+    'gitbrowse.no_match' => 'Nessun repository corrisponde.',
+    'gitbrowse.commit' => 'Commit',
+    'gitbrowse.tab' => 'Codice',
 
     // Admin → Git server.
     'admin.gitbrowse.heading' => 'Server git',

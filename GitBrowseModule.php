@@ -33,6 +33,10 @@ final class GitBrowseModule implements Module
                 'git_browse' => \AstrX\GitBrowse\Controller\GitBrowseController::class,
                 'admin_config_gitbrowse' => \AstrX\GitBrowse\Controller\AdminConfigGitBrowseController::class,
             ],
+            // A tab on the site's Search page.
+            'extensions'   => [
+                \AstrX\Search\Tab\SearchTab::class => [\AstrX\GitBrowse\GitBrowseTab::class],
+            ],
             'teardown'     => 'gitbrowse.down.sql',
             // Templates, translations and default config (see docs/MODULES.md).
             'resources'    => 'resources',

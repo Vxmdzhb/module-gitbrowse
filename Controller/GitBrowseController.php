@@ -18,16 +18,27 @@ use AstrX\Template\TemplateVars;
 /**
  * @phpstan-import-type Summary from GitBrowseClient
  * @phpstan-import-type Commit from GitBrowseClient
+ * @phpstan-import-type BlameLine from GitBrowseClient
  *
  * The site's git browser: the repositories on the git server the admin
  * connected (Admin → Git server), read through gitweb's JSON API and shown in
  * the site's own layout.
  *
- *   ?                                   the repositories
+ *   ?[q=]                               the repositories (those matching q)
  *   ?repo=R[&ref=][&path=]              a directory: its files and its README
  *   ?repo=R&view=blob&path=P[&ref=]     one file, with line numbers
+ *   ?repo=R&view=blame&path=P[&ref=]    one file, with who last changed each line
+ *   ?repo=R&view=raw&path=P[&ref=]      one file's bytes, as a download
+ *   ?repo=R&view=archive[&ref=]         the files at a ref, as a .tar.gz
  *   ?repo=R&view=log[&ref=][&page=]     the history
+ *   ?repo=R&view=releases               the tags, newest first, with their notes
  *   ?repo=R&view=commit&id=SHA          one commit and its diff
+ *
+ * Raw files and archives are read from the git server and passed on as they
+ * arrive, so a visitor never needs to reach gitweb itself (which is usually
+ * not public). A raw text file is shown as plain text; anything else is a
+ * download. Both are sent with a sandboxing Content-Security-Policy and
+ * nosniff, so a file in a repository can never run as part of the site.
  *
  * The page is seeded with file_name 'git_browse'; its slug is
  * WORDING_GITBROWSE ('gitbrowse'). Public: gated by page.view, like the other
@@ -37,6 +48,9 @@ final class GitBrowseController extends AbstractController
 {
     /** The most lines a file view shows. */
     private const int MAX_LINES = 5000;
+
+    /** The most bytes passed on for one raw file or archive. */
+    private const int MAX_DOWNLOAD = 512 * 1024 * 1024;
 
     private string $slug = '';
 
@@ -69,12 +83,19 @@ final class GitBrowseController extends AbstractController
 
         $this->ctx->set('home_url', $this->url([]));
         $this->ctx->set('in_repo', false);
-        foreach (['list', 'tree', 'blob', 'log', 'commit', 'unavailable', 'not_found'] as $v) {
+        foreach (['list', 'tree', 'blob', 'blame', 'log', 'releases', 'commit', 'unavailable', 'not_found'] as $v) {
             $this->ctx->set('view_' . $v, false);
         }
 
+        if ($repo !== '' && ($view === 'raw' || $view === 'archive')) {
+            return $this->download($view, $repo, $ref, $path);
+        }
         if ($repo === '') {
-            $this->listView();
+            $this->listView(self::queryStr($this->request, 'q'));
+        } elseif ($view === 'blame') {
+            $this->blameView($repo, $ref, $path);
+        } elseif ($view === 'releases') {
+            $this->releasesView($repo);
         } elseif ($view === 'log') {
             $this->logView($repo, $ref);
         } elseif ($view === 'commit') {
@@ -90,15 +111,17 @@ final class GitBrowseController extends AbstractController
 
     // ── views ────────────────────────────────────────────────────────────────
 
-    private function listView(): void
+    private function listView(string $q): void
     {
+        $this->ctx->set('list_query', $q);
+        $this->ctx->set('list_action', $this->urlGen->toPage($this->slug));
         $r = $this->client->repos();
         if (!$r['ok']) {
             $this->ctx->set('view_unavailable', true);
             return;
         }
         $rows = [];
-        foreach ($r['repos'] as $repo) {
+        foreach (GitBrowseClient::filterRepos($r['repos'], $q) as $repo) {
             $rows[] = [
                 'name'        => self::display($repo['name']),
                 'url'         => $this->url(['repo' => $repo['name']]),
@@ -109,6 +132,7 @@ final class GitBrowseController extends AbstractController
         $this->ctx->set('view_list', true);
         $this->ctx->set('repos', $rows);
         $this->ctx->set('has_repos', $rows !== []);
+        $this->ctx->set('no_match', $rows === [] && $r['repos'] !== []);
     }
 
     private function treeView(string $repo, string $ref, string $path): void
@@ -147,6 +171,7 @@ final class GitBrowseController extends AbstractController
             ];
         }
         $this->ctx->set('view_tree', true);
+        $this->ctx->set('archive_url', $this->url(['repo' => $repo, 'view' => 'archive', 'ref' => $ref]));
         $this->ctx->set('crumbs', $this->crumbs($repo, $ref, $path));
         $this->ctx->set('entries', $rows);
         $this->ctx->set('tree_truncated', $tree['truncated']);
@@ -182,12 +207,145 @@ final class GitBrowseController extends AbstractController
             }
         }
         $this->ctx->set('view_blob', true);
+        $this->ctx->set('raw_url', $this->url(['repo' => $repo, 'view' => 'raw', 'ref' => $ref, 'path' => $path]));
+        $this->ctx->set('blame_url', $this->url(['repo' => $repo, 'view' => 'blame', 'ref' => $ref, 'path' => $path]));
         $this->ctx->set('crumbs', $this->crumbs($repo, $ref, $path));
         $this->ctx->set('file_size', self::size($b['size']));
         $this->ctx->set('file_lines', count($lines));
         $this->ctx->set('is_binary', $b['binary']);
         $this->ctx->set('lines', $lines);
         $this->ctx->set('file_truncated', $b['truncated'] || count($lines) >= self::MAX_LINES);
+    }
+
+    private function blameView(string $repo, string $ref, string $path): void
+    {
+        $summary = $this->client->summary($repo);
+        if (!$this->repoHeader($repo, $summary, 'code', $ref)) {
+            return;
+        }
+        $b = $this->client->blame($repo, $ref, $path);
+        if (!$b['ok']) {
+            $this->ctx->set('view_unavailable', true);
+            return;
+        }
+        if (!$b['found']) {
+            $this->ctx->set('view_not_found', true);
+            return;
+        }
+        $this->ctx->set('view_blame', true);
+        $this->ctx->set('crumbs', $this->crumbs($repo, $ref, $path));
+        $this->ctx->set('blob_url', $this->url(['repo' => $repo, 'view' => 'blob', 'ref' => $ref, 'path' => $path]));
+        $this->ctx->set('raw_url', $this->url(['repo' => $repo, 'view' => 'raw', 'ref' => $ref, 'path' => $path]));
+        $this->ctx->set('blame_rows', $this->blameRows($repo, $b['lines']));
+        $this->ctx->set('blame_truncated', $b['truncated']);
+    }
+
+    /**
+     * The blame as rows: the commit is shown on the first line of each run of
+     * lines from the same commit.
+     *
+     * @param list<BlameLine> $lines
+     * @return list<array<string,mixed>>
+     */
+    private function blameRows(string $repo, array $lines): array
+    {
+        $rows = [];
+        $prev = '';
+        foreach ($lines as $l) {
+            $first = $l['sha'] !== $prev;
+            $prev  = $l['sha'];
+            $rows[] = [
+                'n'     => $l['n'],
+                'text'  => $l['text'],
+                'cls'   => $first ? 'gb-run' : '',
+                'first' => $first ? [[
+                    'short'  => $l['short'],
+                    'url'    => $this->url(['repo' => $repo, 'view' => 'commit', 'id' => $l['sha']]),
+                    'author' => $l['author'],
+                    'date'   => $l['ts'] > 0 ? gmdate('Y-m-d', $l['ts']) : '',
+                ]] : [],
+            ];
+        }
+        return $rows;
+    }
+
+    private function releasesView(string $repo): void
+    {
+        $summary = $this->client->summary($repo);
+        if (!$this->repoHeader($repo, $summary, 'releases', '')) {
+            return;
+        }
+        $r = $this->client->releases($repo);
+        if (!$r['ok']) {
+            $this->ctx->set('view_unavailable', true);
+            return;
+        }
+        $rows = [];
+        foreach ($r['releases'] as $rel) {
+            $rows[] = [
+                'name'        => $rel['name'],
+                'subject'     => $rel['subject'],
+                'author'      => $rel['author'],
+                'date'        => self::date($rel['ts']),
+                'notes'       => $rel['notes'] !== '' ? [['text' => $rel['notes']]] : [],
+                'tree_url'    => $this->url(['repo' => $repo, 'ref' => $rel['name']]),
+                'archive_url' => $this->url(['repo' => $repo, 'view' => 'archive', 'ref' => $rel['name']]),
+                'commit'      => $rel['target'] !== '' ? [[
+                    'short' => substr($rel['target'], 0, 7),
+                    'url'   => $this->url(['repo' => $repo, 'view' => 'commit', 'id' => $rel['target']]),
+                ]] : [],
+            ];
+        }
+        $this->ctx->set('view_releases', true);
+        $this->ctx->set('releases', $rows);
+        $this->ctx->set('has_releases', $rows !== []);
+    }
+
+    /**
+     * Pass a raw file or an archive on from the git server, then end the
+     * request. 404 when the server has no such file or ref.
+     *
+     * @return Result<mixed>
+     */
+    private function download(string $kind, string $repo, string $ref, string $path): Result
+    {
+        $o = $this->client->open($kind, $repo, $ref, $path);
+        if ($o === null) {
+            return $this->notFound();
+        }
+        $safe = static fn(string $v): string => trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '-', $v), '-.') ?: 'file';
+        if ($kind === 'archive') {
+            $type = 'application/gzip';
+            $disposition = 'attachment; filename="' . $safe(self::display($repo) . '-' . ($ref !== '' ? $ref : 'HEAD')) . '.tar.gz"';
+        } elseif (str_starts_with($o['type'], 'text/plain')) {
+            // Plain text only: never text/html or an image a browser would render.
+            $type = 'text/plain; charset=utf-8';
+            $disposition = 'inline; filename="' . $safe(basename($path)) . '"';
+        } else {
+            $type = 'application/octet-stream';
+            $disposition = 'attachment; filename="' . $safe(basename($path)) . '"';
+        }
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+        header('Content-Type: ' . $type);
+        header('Content-Disposition: ' . $disposition);
+        header('X-Content-Type-Options: nosniff');
+        header("Content-Security-Policy: default-src 'none'; sandbox");
+        header('Referrer-Policy: no-referrer');
+        header('Cache-Control: private, max-age=300');
+        $sent = 0;
+        while ($sent < self::MAX_DOWNLOAD && !feof($o['stream'])) {
+            $chunk = fread($o['stream'], 65536);
+            if ($chunk === false || $chunk === '') {
+                break;
+            }
+            echo $chunk;
+            flush();
+            $sent += strlen($chunk);
+        }
+        fclose($o['stream']);
+        exit;
     }
 
     private function logView(string $repo, string $ref): void
@@ -285,6 +443,8 @@ final class GitBrowseController extends AbstractController
         $this->ctx->set('repo_description', $summary['description']);
         $this->ctx->set('tab_code', $tab === 'code');
         $this->ctx->set('tab_log', $tab === 'log');
+        $this->ctx->set('tab_releases', $tab === 'releases');
+        $this->ctx->set('releases_url', $this->url(['repo' => $repo, 'view' => 'releases']));
         $this->ctx->set('code_url', $this->url(['repo' => $repo, 'ref' => $ref]));
         $this->ctx->set('log_url', $this->url(['repo' => $repo, 'view' => 'log', 'ref' => $ref]));
         $this->ctx->set('branches', $branches);
@@ -378,6 +538,8 @@ final class GitBrowseController extends AbstractController
             'lbl_commits', 'lbl_branches', 'lbl_branch_count', 'lbl_tags', 'lbl_clone', 'lbl_latest', 'lbl_size',
             'lbl_lines', 'lbl_binary', 'lbl_truncated', 'lbl_prev', 'lbl_next', 'lbl_author',
             'lbl_date', 'lbl_parents', 'lbl_browse_tree', 'lbl_signed', 'lbl_tree_truncated',
+            'lbl_releases', 'lbl_no_releases', 'lbl_raw', 'lbl_blame', 'lbl_view_file', 'lbl_download',
+            'lbl_download_tree', 'lbl_search', 'lbl_search_submit', 'lbl_no_match', 'lbl_commit',
         ] as $key) {
             $this->ctx->set($key, $this->t->t('gitbrowse.' . substr($key, 4)));
         }
