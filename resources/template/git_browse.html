@@ -122,7 +122,7 @@
         <a href="{{code_url}}"{{#tab_code}} class="active"{{/tab_code}}>{{lbl_code}}</a>
         <a href="{{log_url}}"{{#tab_log}} class="active"{{/tab_log}}>{{lbl_log}}</a>
         <a href="{{releases_url}}"{{#tab_releases}} class="active"{{/tab_releases}}>{{lbl_releases}}</a>
-        {{#is_forge}}<a href="{{issues_url}}">{{lbl_issues}} ({{open_issues}})</a>{{/is_forge}}
+        {{#is_forge}}<a href="{{issues_url}}">{{lbl_issues}} ({{open_issues}})</a>{{#patches_url}} <a href="{{patches_url}}">{{lbl_patches}} ({{open_patches}})</a>{{/patches_url}}{{/is_forge}}
     </nav>
     <div class="gb-branches">{{lbl_branches}}: {{#branches}}<a href="{{url}}"{{#active}} class="active"{{/active}}>{{name}}</a>{{/branches}}</div>
     {{/in_repo}}

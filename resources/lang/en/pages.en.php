@@ -14,4 +14,7 @@ return [
     'WORDING_ADMIN_CONFIG_GITBROWSE' => 'admin-config-git',
     'WORDING_ADMIN_CONFIG_GITBROWSE.title' => 'Git server',
     'WORDING_ADMIN_CONFIG_GITBROWSE.description' => 'Connect the git server the Code page shows.',
+    'WORDING_GIT_PATCHES' => 'patches',
+    'WORDING_GIT_PATCHES.title' => 'Patches',
+    'WORDING_GIT_PATCHES.description' => 'Changes proposed to a repository, and their review.',
 ];

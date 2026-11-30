@@ -1,8 +1,12 @@
 -- Teardown for the Git module (tools/module.php purge gitbrowse): the forge's
--- tables (repositories the site knows, tokens, issues, webhooks — the
+-- tables (repositories the site knows, tokens, issues, patches, webhooks — the
 -- repositories themselves stay on the git server), the pages, and any
 -- now-orphaned navbar rows. `tools/install.php --schema-only` puts it back.
 
+DROP TABLE IF EXISTS `forge_patch_comment`;
+DROP TABLE IF EXISTS `forge_patch_review`;
+DROP TABLE IF EXISTS `forge_patch_revision`;
+DROP TABLE IF EXISTS `forge_patch`;
 DROP TABLE IF EXISTS `forge_webhook`;
 DROP TABLE IF EXISTS `forge_issue_label`;
 DROP TABLE IF EXISTS `forge_label`;

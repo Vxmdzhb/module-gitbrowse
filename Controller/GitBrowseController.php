@@ -7,6 +7,7 @@ use AstrX\Admin\AdminPermission;
 use AstrX\Auth\Gate;
 use AstrX\GitBrowse\Forge\ForgeRepository;
 use AstrX\GitBrowse\Forge\ForgeService;
+use AstrX\GitBrowse\Forge\PatchRepository;
 use AstrX\GitBrowse\GitBrowseClient;
 use AstrX\GitBrowse\GitBrowseConfig;
 use AstrX\Http\Request;
@@ -41,7 +42,7 @@ use AstrX\User\UserSession;
  *   ?repo=R&view=atom                   the latest commits as an Atom feed
  *
  * A repository a member owns (the forge) is shown as owner/name, with its
- * Issues tab and, for its owner, a link to its settings; an unlisted one is
+ * Issues tab, a Patches tab and, for its owner, a link to its settings; an unlisted one is
  * left out of the list but opens for anyone with the link.
  *
  * Raw files and archives are read from the git server and passed on as they
@@ -77,6 +78,7 @@ final class GitBrowseController extends AbstractController
         private readonly GitBrowseClient $client,
         private readonly GitBrowseConfig $config,
         private readonly ForgeRepository $forgeRepos,
+        private readonly PatchRepository $patchRepos,
         private readonly UserSession     $session,
     ) {
         parent::__construct($collector);
@@ -535,6 +537,10 @@ final class GitBrowseController extends AbstractController
         if ($owned !== null) {
             $this->ctx->set('issues_url', $this->urlGen->toPage($this->t->t('WORDING_GIT_ISSUES'), ['repo' => $repo]));
             $this->ctx->set('open_issues', $owned['open_issues']);
+            // mirrors take no patches
+            $this->ctx->set('patches_url', $owned['mirror_url'] === ''
+                ? $this->urlGen->toPage($this->t->t('WORDING_GIT_PATCHES'), ['repo' => $repo]) : '');
+            $this->ctx->set('open_patches', $this->patchRepos->count($owned['id'], 'open'));
             $this->ctx->set('mirror_of', $owned['mirror_url']);
             $this->ctx->set('owner_url', $this->urlGen->toPage($this->t->t('WORDING_PROFILE', fallback: 'WORDING_PROFILE'), ['uid' => $owned['owner']]));
             $this->ctx->set('owner_name', $owned['owner_name']);
@@ -642,7 +648,7 @@ final class GitBrowseController extends AbstractController
             'lbl_date', 'lbl_parents', 'lbl_browse_tree', 'lbl_signed', 'lbl_tree_truncated',
             'lbl_releases', 'lbl_no_releases', 'lbl_raw', 'lbl_blame', 'lbl_view_file', 'lbl_download',
             'lbl_download_tree', 'lbl_search', 'lbl_search_submit', 'lbl_no_match', 'lbl_commit',
-            'lbl_issues', 'lbl_feed', 'lbl_owner', 'lbl_settings', 'lbl_mirror_of',
+            'lbl_issues', 'lbl_patches', 'lbl_feed', 'lbl_owner', 'lbl_settings', 'lbl_mirror_of',
         ] as $key) {
             $this->ctx->set($key, $this->t->t('gitbrowse.' . substr($key, 4)));
         }

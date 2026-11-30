@@ -5,7 +5,7 @@ Browse git repositories inside the site: files, code, history and commits — th
 ![A repository on the site's Code page](docs/screenshot.png)
 
 - Module key: `gitbrowse` (switch it on in the site's `resources/config/Modules.config.php`)
-- Pages: `git_browse`, `admin_config_gitbrowse`, `git_forge`, `git_issues`, and the
+- Pages: `git_browse`, `admin_config_gitbrowse`, `git_forge`, `git_issues`, `git_patches`, and the
   endpoints `git-auth` and `git-hook`
 - Requires: `astrx/auth`, `astrx/cms`, `astrx/config`, `astrx/csrf`, `astrx/http`, `astrx/i18n`, `astrx/kernel`, `astrx/module`, `astrx/module-search`, `astrx/result`, `astrx/routing`, `astrx/session`, `astrx/template`
 
@@ -57,8 +57,17 @@ With the forge on, members own repositories on the git server:
 - **Issues**: title, text, labels, assignee, open or closed, comments. Members
   open and comment (links need the same trust level as comments); the owner
   and staff label, assign, close and reopen; an author may close their own.
+- **Patches**: a member proposes a branch of a repository of their own (or,
+  with mirrors on, of an http(s) address) to someone's repository. Each
+  update is a new revision, and earlier ones stay readable. The page shows
+  the conversation, the commits, and the changes with numbered lines: anyone
+  signed in comments on a line or on the whole patch and replies, and "what
+  changed since the revision before" shows only the update. The owner and
+  staff approve or ask for changes, and merge (a merge commit or a
+  fast-forward) once the newest revision is approved; gitweb refuses if the
+  patch or the branch moved since the page was shown. Mirrors take none.
 - **Webhooks**: a signed JSON POST (`X-AstrX-Signature: sha256=…`) on every
-  push (gitweb reports it to `/git-hook`) and issue change. Addresses must be
+  push (gitweb reports it to `/git-hook`), issue change and patch event. Addresses must be
   public http(s); through a proxy such as Tor's SOCKS port they may be onion
   addresses. Needs PHP's curl extension.
 

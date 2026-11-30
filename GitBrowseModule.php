@@ -14,8 +14,9 @@ use AstrX\Module\Module;
  *
  * With the forge on (Admin → Git server, and gitweb started with the same
  * secret), members own repositories there too: they create them or pull
- * mirrors, push with tokens, and keep issues and webhooks beside them. Those
- * live in the forge_* tables.
+ * mirrors, push with tokens, keep issues and webhooks beside them, and
+ * propose patches to each other's repositories, which are reviewed line by
+ * line and merged here. Those live in the forge_* tables.
  *
  * No nav contributor or guard needed: its navbar entries are DB rows that
  * NavbarHandler drops when the module is off (via page.module), and the core
@@ -39,6 +40,7 @@ final class GitBrowseModule implements Module
                 'admin_config_gitbrowse' => \AstrX\GitBrowse\Controller\AdminConfigGitBrowseController::class,
                 'git_forge'  => \AstrX\GitBrowse\Controller\GitForgeController::class,
                 'git_issues' => \AstrX\GitBrowse\Controller\GitIssuesController::class,
+                'git_patches' => \AstrX\GitBrowse\Controller\GitPatchesController::class,
                 'git_auth'   => \AstrX\GitBrowse\Controller\GitAuthController::class,
                 'git_hook'   => \AstrX\GitBrowse\Controller\GitHookController::class,
             ],

@@ -27,7 +27,7 @@ class ForgeService
     public const int MAX_WEBHOOKS = 5;
     public const int MAX_LABELS   = 50;
     public const int MAX_TEXT     = 20000;
-    public const array EVENTS     = ['push', 'issues'];
+    public const array EVENTS     = ['push', 'issues', 'patches'];
 
     public function __construct(
         private readonly ForgeRepository  $repo,
