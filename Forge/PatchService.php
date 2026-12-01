@@ -215,7 +215,8 @@ class PatchService
         }
         $m = $d['mergeable'] ?? null;
         return [
-            'ok'         => $r['ok'],
+            'ok'         => $r['ok'] && self::sha($d['head'] ?? null) !== ''
+                && $this->patches->revisionHead($patch['id'], $revision) === $d['head'],
             'error'      => $r['error'],
             'head'       => self::sha($d['head'] ?? null),
             'target'     => self::sha($d['target'] ?? null),
@@ -286,7 +287,7 @@ class PatchService
         if ($patch['state'] !== 'open') {
             return 'state';
         }
-        if ($revision !== $patch['revisions']) {
+        if ($revision !== $patch['revisions'] || !$this->state($repo, $patch, $revision)['ok']) {
             return 'revision';
         }
         if (!in_array($verdict, ['approve', 'changes'], true)) {
@@ -416,6 +417,9 @@ class PatchService
             return $why;
         }
         if ($revision !== $patch['revisions']) {
+            return 'revision';
+        }
+        if ($expectedHead === '' || !hash_equals($this->patches->revisionHead($patch['id'], $revision), $expectedHead)) {
             return 'revision';
         }
         $reviewers = [];

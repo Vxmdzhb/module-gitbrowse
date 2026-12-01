@@ -27,12 +27,15 @@ final class GitBrowseClient
     /** The largest response read: a file view is capped at 512 KiB by gitweb. */
     private const int MAX_BYTES = 1_048_576;
 
-    public function __construct(private readonly GitBrowseConfig $config) {}
+    public function __construct(
+        private readonly GitBrowseConfig $config,
+        private readonly ?Forge\ForgeRepository $forgeRepos = null,
+    ) {}
 
     /** @return array{ok:bool, repos:list<array{name:string, description:string, last_commit_ts:int}>} */
     public function repos(): array
     {
-        $d = $this->get('/repos.json')['data'];
+        $d = $this->listing('listedrepos', '/repos.json', []);
         if ($d === null) {
             return ['ok' => false, 'repos' => []];
         }
@@ -341,7 +344,9 @@ final class GitBrowseClient
         $names = array_values(array_filter($repos, self::validRepo(...)));
         $q = 'q=' . rawurlencode($query) . '&limit=' . max(1, min(500, $limit))
             . ($names !== [] ? '&repos=' . rawurlencode(implode(',', $names)) : '');
-        ['data' => $d] = $this->get('/search.json?' . $q);
+        $d = $this->listing('listedsearch', '/search.json?' . $q, [
+            'q' => $query, 'limit' => (string) $limit, 'repos' => implode(',', $names),
+        ]);
         if ($d === null) {
             return ['ok' => false, 'results' => [], 'truncated' => false];
         }
@@ -430,6 +435,22 @@ final class GitBrowseClient
     // ── transport ────────────────────────────────────────────────────────────
 
     /**
+     * @param array<string,string> $params
+     * @return array<string,mixed>|null
+     */
+    private function listing(string $operation, string $path, array $params): ?array
+    {
+        // Supply the authoritative list in the authenticated request. Asking the
+        // engine to call PHP back here would tie up a second PHP worker.
+        if ($this->config->forgeEnabled() && $this->forgeRepos !== null) {
+            $params['public'] = implode(',', $this->forgeRepos->publicDirs());
+            $r = (new Forge\ForgeAdminClient($this->config))->call($operation, $params, self::MAX_BYTES);
+            return $r['ok'] ? $r['data'] : null;
+        }
+        return $this->get($path)['data'];
+    }
+
+    /**
      * GET a JSON object. `data` is null on any failure; `status` is the HTTP
      * status (0 when the server couldn't be reached) and `error` gitweb's
      * error message.
@@ -470,12 +491,7 @@ final class GitBrowseClient
 
     private function headers(string $accept): string
     {
-        $headers = "Accept: {$accept}\r\nConnection: close\r\n";
-        if ($this->config->authUser() !== '') {
-            $headers .= 'Authorization: Basic '
-                . base64_encode($this->config->authUser() . ':' . $this->config->authPassword()) . "\r\n";
-        }
-        return $headers;
+        return "Accept: {$accept}\r\nConnection: close\r\n" . $this->config->authorizationHeader();
     }
 
     private static function query(string $ref, string $path): string

@@ -59,6 +59,13 @@ final class ForgeRepository
         return $this->repos('1 = 1', []);
     }
 
+    /** @return list<string> Managed directories eligible for public discovery. */
+    public function publicDirs(): array
+    {
+        $rows = $this->rows("SELECT dir FROM forge_repo WHERE visibility = 'public'", []);
+        return array_map(static fn(array $r): string => self::s($r['dir'] ?? null), $rows);
+    }
+
     public function countOf(string $ownerHex): int
     {
         return $this->int('SELECT COUNT(*) FROM forge_repo WHERE owner_id = UNHEX(:o)', [':o' => $ownerHex]);

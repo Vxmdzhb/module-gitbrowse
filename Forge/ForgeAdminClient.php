@@ -38,6 +38,7 @@ class ForgeAdminClient
             'follow_location' => 0,
             'max_redirects'   => 0,
             'header'          => "Content-Type: application/x-www-form-urlencoded\r\n"
+                . $this->config->authorizationHeader()
                 . 'X-Forge-Secret: ' . $this->config->forgeSecret() . "\r\n"
                 . "Connection: close\r\n",
             'content'         => $body,

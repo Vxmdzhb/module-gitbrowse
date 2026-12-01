@@ -117,6 +117,13 @@ final class PatchRepository
         }
     }
 
+    public function revisionHead(int $patchId, int $revision): string
+    {
+        $rows = $this->rows('SELECT head FROM forge_patch_revision WHERE patch_id = :p AND revision = :r',
+            [':p' => $patchId, ':r' => $revision]);
+        return self::s($rows[0]['head'] ?? null);
+    }
+
     /** @return list<Revision> oldest first */
     public function revisions(int $patchId): array
     {

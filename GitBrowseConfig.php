@@ -90,6 +90,12 @@ final class GitBrowseConfig
     public function publicUrl(): string { return $this->publicUrl; }
     public function authUser(): string { return $this->authUser; }
     public function authPassword(): string { return $this->authPassword; }
+    public function authorizationHeader(): string
+    {
+        return $this->authUser === '' ? '' : 'Authorization: Basic '
+            . base64_encode($this->authUser . ':' . $this->authPassword) . "\r\n";
+    }
+
     public function timeoutSeconds(): int { return $this->timeout; }
     /** The forge is on only with a secret long enough to be one. */
     public function forgeEnabled(): bool { return $this->forgeEnabled && strlen($this->forgeSecret) >= 16; }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace AstrX\GitBrowse\Controller;
 
 use AstrX\GitBrowse\Forge\ForgeService;
+use AstrX\GitBrowse\Forge\ForgeRepository;
 use AstrX\GitBrowse\GitBrowseConfig;
 use AstrX\Http\Request;
 use AstrX\Kernel\AbstractController;
@@ -23,6 +24,7 @@ final class GitAuthController extends AbstractController
         private readonly Request        $request,
         private readonly GitBrowseConfig $config,
         private readonly ForgeService   $forge,
+        private readonly ForgeRepository $repos,
     ) {
         parent::__construct($collector);
     }
@@ -32,6 +34,11 @@ final class GitAuthController extends AbstractController
     {
         if (!self::secretOk($this->config, $this->request)) {
             self::reply($this->config->forgeEnabled() ? 403 : 404, "no\n");
+            exit;
+        }
+        if (self::bodyStr($this->request, 'op') === 'visibility') {
+            $requested = explode(',', self::bodyStr($this->request, 'repos'));
+            self::reply(200, implode("\n", array_intersect($requested, $this->repos->publicDirs())));
             exit;
         }
         $who = $this->forge->authorizePush(

@@ -291,7 +291,7 @@ final class GitPatchesController extends AbstractController
         $this->ctx->set('is_open', $open);
         $this->ctx->set('can_update', $open && ($this->service->isAuthor($patch, $uid) || ForgeService::canManage($repo, $uid, $staff)));
         $this->ctx->set('can_toggle', $patch['state'] !== 'merged' && ($this->service->isAuthor($patch, $uid) || ForgeService::canManage($repo, $uid, $staff)));
-        $this->ctx->set('can_review', $open && $rev === $patch['revisions'] && ForgeService::canManage($repo, $uid, $staff) && !$this->service->isAuthor($patch, $uid));
+
 
         match ($tab) {
             'commits' => $this->commitsTab($repo, $patch, $rev),
@@ -351,7 +351,8 @@ final class GitPatchesController extends AbstractController
         });
         $this->ctx->set('conflicts', array_map(static fn (string $c): array => ['path' => $c], $state['conflicts']));
         $this->ctx->set('has_conflicts', $state['conflicts'] !== []);
-        $this->ctx->set('approved', $this->service->approved($patch));
+        $this->ctx->set('can_review', $state['ok'] && $patch['state'] === 'open' && $rev === $patch['revisions'] && ForgeService::canManage($repo, $this->session->userId(), $this->staff()) && !$this->service->isAuthor($patch, $this->session->userId()));
+        $this->ctx->set('approved', $state['ok'] && $this->service->approved($patch));
         $this->ctx->set('show_merge', $patch['state'] === 'open' && $state['ok'] && ForgeService::canManage($repo, $uid, $this->staff()));
         $this->ctx->set('can_merge', $why === '' && $state['mergeable'] === true);
         $this->ctx->set('merge_blocked', $why !== '' && $why !== 'forbidden' ? $this->t->t('gitpatches.error.' . $why) : '');
